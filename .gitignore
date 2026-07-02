@@ -15,8 +15,3 @@ crash-reports/
 *.iml
 .idea/
 .vscode/
-.gradle/
-build/
-run/
-out/
-*.log
