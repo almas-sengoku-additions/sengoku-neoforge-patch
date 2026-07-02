@@ -13,3 +13,10 @@ crash-reports/
 .idea/httpRequests/
 
 *.iml
+.idea/
+.vscode/
+.gradle/
+build/
+run/
+out/
+*.log
