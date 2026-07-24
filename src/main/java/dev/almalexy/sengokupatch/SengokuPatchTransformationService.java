@@ -42,8 +42,8 @@ import java.util.zip.ZipInputStream;
 public final class SengokuPatchTransformationService implements ITransformationService, ILaunchPluginService {
     private static final String TARGETS_RESOURCE = "sengoku_patch/targets.txt";
     private static final String GAME_LAYER_CLASSES_RESOURCE = "sengoku_patch/game_layer_classes.jar";
-    private static final String PATCH_MARKER = "sengoku-neoforge-patch-2026-07-02-v6";
-    private static final String MAPPED_SENGOKU_JAR = "sengokuFabric-2.1.3+1.21.1-Fabric_mapped_moj_1.21.1.jar";
+    private static final String PATCH_MARKER = "sengoku-neoforge-patch-2026-07-24-v7";
+    private static final String MAPPED_SENGOKU_JAR = "sengokuFabric-2.1.4+1.21.1-Fabric_mapped_moj_1.21.1.jar";
 
     private static Path extractedGameLayerJar;
 

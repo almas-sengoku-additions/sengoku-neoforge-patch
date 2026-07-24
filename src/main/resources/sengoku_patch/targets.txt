@@ -117,6 +117,7 @@ com/shioh/sengoku/mixin/client/VindicatorRendererMixin
 com/shioh/sengoku/mixin/client/WarmWaterRenderingMixin
 com/shioh/sengoku/mixin/DoorBlockMixin
 com/shioh/sengoku/mixin/DoorInteractGoalMixin
+com/shioh/sengoku/mixin/FlowingFluidMixin
 com/shioh/sengoku/mixin/InteractWithDoorMixin
 com/shioh/sengoku/mixin/MobAttackSweepMixin
 com/shioh/sengoku/mixin/SlotMaxStackMixin
@@ -124,6 +125,7 @@ com/shioh/sengoku/mixin/WalkNodeEvaluatorMixin
 com/shioh/sengoku/screen/BoilingPotScreen
 com/shioh/sengoku/screen/BoilingPotScreenFallback
 com/shioh/sengoku/screen/SakeBreweryScreen
+com/shioh/sengoku/sengokuClient
 com/shioh/sengoku/sengokuFabricClient
 com/shioh/sengoku/util/client/ClientUtils
 com/shioh/sengoku/util/ParticleUtils
