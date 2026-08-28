@@ -1,0 +1,2 @@
+sengoku.bettercombat-compat.mixins.json
+sengoku.fabric.mixins.json

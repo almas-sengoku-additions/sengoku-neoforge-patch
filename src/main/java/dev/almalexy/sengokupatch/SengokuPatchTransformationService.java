@@ -41,9 +41,11 @@ import java.util.zip.ZipInputStream;
 
 public final class SengokuPatchTransformationService implements ITransformationService, ILaunchPluginService {
     private static final String TARGETS_RESOURCE = "sengoku_patch/targets.txt";
+    private static final String MAPPED_OVERRIDES_LIST_RESOURCE = "sengoku_patch/mapped_overrides.txt";
+    private static final String MAPPED_OVERRIDES_PREFIX = "sengoku_patch/mapped_overrides/";
     private static final String GAME_LAYER_CLASSES_RESOURCE = "sengoku_patch/game_layer_classes.jar";
-    private static final String PATCH_MARKER = "sengoku-neoforge-patch-2026-07-24-v7";
-    private static final String MAPPED_SENGOKU_JAR = "sengokuFabric-2.1.4+1.21.1-Fabric_mapped_moj_1.21.1.jar";
+    private static final String PATCH_MARKER = "sengoku-neoforge-patch-2026-08-28-v10";
+    private static final String MAPPED_SENGOKU_JAR = "sengokuFabric-2.1.5+1.21.1-Fabric_mapped_moj_1.21.1.jar";
 
     private static Path extractedGameLayerJar;
 
@@ -185,13 +187,16 @@ public final class SengokuPatchTransformationService implements ITransformationS
         return patchConnectorMappedJarIfPresent(true);
     }
 
-    private boolean patchConnectorMappedJarIfPresent(boolean logMissing) {
-        Path gameDir = Path.of(System.getProperty("user.dir")).toAbsolutePath();
-        Path mappedJar = gameDir.resolve("mods").resolve(".connector").resolve(MAPPED_SENGOKU_JAR);
+    private synchronized boolean patchConnectorMappedJarIfPresent(boolean logMissing) {
+        Path mappedJar = findConnectorMappedJar();
 
-        if (!Files.isRegularFile(mappedJar, new LinkOption[0])) {
+        if (mappedJar == null) {
             if (logMissing) {
-                System.out.println("[sengoku-neoforge-patch] Connector mapped jar not found: " + mappedJar);
+                Path gameDir = gameDir();
+                System.out.println("[sengoku-neoforge-patch] Connector mapped jar not found. Searched:");
+                for (Path candidate : connectorMappedJarCandidates(gameDir)) {
+                    System.out.println("[sengoku-neoforge-patch]   " + candidate);
+                }
             }
             return false;
         }
@@ -202,7 +207,7 @@ public final class SengokuPatchTransformationService implements ITransformationS
             if (Files.isRegularFile(marker, new LinkOption[0])) {
                 String markerText = Files.readString(marker, StandardCharsets.UTF_8).trim();
                 if (PATCH_MARKER.equals(markerText)) {
-                    System.out.println("[sengoku-neoforge-patch] Connector mapped jar already patched");
+                    System.out.println("[sengoku-neoforge-patch] Connector mapped jar already patched: " + mappedJar);
                     return true;
                 }
             }
@@ -215,15 +220,71 @@ public final class SengokuPatchTransformationService implements ITransformationS
                 replaced++;
             }
 
+            int overridden = copyMappedOverridesToZip(zip);
             int added = copyNestedJarToZip(zip, GAME_LAYER_CLASSES_RESOURCE);
             Files.createDirectories(marker.getParent());
             Files.writeString(marker, PATCH_MARKER + System.lineSeparator(), StandardCharsets.UTF_8,
                     StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING);
 
-            System.out.println("[sengoku-neoforge-patch] Patched Connector mapped Sengoku jar: replaced " + replaced + " classes, added " + added + " connectorfix classes");
+            System.out.println("[sengoku-neoforge-patch] Patched Connector mapped Sengoku jar: " + mappedJar
+                    + " (replaced " + replaced + " classes, overrides " + overridden
+                    + ", added " + added + " connectorfix classes)");
             return true;
         } catch (IOException e) {
             throw new IllegalStateException("Failed to patch Connector mapped Sengoku jar: " + mappedJar, e);
+        }
+    }
+
+    private static Path gameDir() {
+        return Path.of(System.getProperty("user.dir")).toAbsolutePath();
+    }
+
+    private static List<Path> connectorMappedJarCandidates(Path gameDir) {
+        return List.of(
+                gameDir.resolve(".cache").resolve("connector").resolve(MAPPED_SENGOKU_JAR),
+                gameDir.resolve("mods").resolve(".connector").resolve(MAPPED_SENGOKU_JAR)
+        );
+    }
+
+    private static Path findConnectorMappedJar() {
+        for (Path candidate : connectorMappedJarCandidates(gameDir())) {
+            if (Files.isRegularFile(candidate, new LinkOption[0])) {
+                return candidate;
+            }
+        }
+        return null;
+    }
+
+    private static int copyMappedOverridesToZip(FileSystem zip) throws IOException {
+        int copied = 0;
+        for (String relativePath : loadMappedOverridePaths()) {
+            copyResourceToZip(zip, MAPPED_OVERRIDES_PREFIX + relativePath, relativePath);
+            copied++;
+        }
+        return copied;
+    }
+
+    private static List<String> loadMappedOverridePaths() {
+        ClassLoader loader = SengokuPatchTransformationService.class.getClassLoader();
+        try (InputStream input = loader.getResourceAsStream(MAPPED_OVERRIDES_LIST_RESOURCE)) {
+            if (input == null) {
+                throw new IllegalStateException("Missing " + MAPPED_OVERRIDES_LIST_RESOURCE);
+            }
+
+            List<String> paths = new java.util.ArrayList<>();
+            try (BufferedReader reader = new BufferedReader(new InputStreamReader(input, StandardCharsets.UTF_8))) {
+                String line;
+                while ((line = reader.readLine()) != null) {
+                    String path = line.trim();
+                    if (path.isEmpty() || path.startsWith("#")) {
+                        continue;
+                    }
+                    paths.add(path.replace('\\', '/'));
+                }
+            }
+            return paths;
+        } catch (IOException e) {
+            throw new IllegalStateException("Failed to read " + MAPPED_OVERRIDES_LIST_RESOURCE, e);
         }
     }
 
